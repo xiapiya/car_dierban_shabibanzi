@@ -1,16 +1,16 @@
 
 #include "imu_app.h"
 
+float yaw = 0;
 
-
-#define JY901B_DELAY_MS_XXX(ms)  delay_ms(ms)
+#define JY901B_DELAY_MS_XXX(ms) delay_ms(ms)
 /* Private function prototypes -----------------------------------------------*/
 static uint8_t JY901B_CalculateChecksum(uint8_t *data, uint8_t length);
 static int8_t JY901B_ParseGyroPacket(JY901B_t *jy, uint8_t *packet);
 static int8_t JY901B_ParseAnglePacket(JY901B_t *jy, uint8_t *packet);
 static float JY901B_ConvertGyroData(uint8_t low, uint8_t high);
 static float JY901B_ConvertAngleData(uint8_t low, uint8_t high);
-// µ×²ã·¢ËÍº¯Êý¸Ä¶¯×î´ó
+// ï¿½×²ã·¢ï¿½Íºï¿½ï¿½ï¿½ï¿½Ä¶ï¿½ï¿½ï¿½ï¿½?
 static int8_t JY901B_SendCommand(JY901B_t *jy, uint8_t reg_addr, uint16_t data);
 static int8_t JY901B_UnlockRegister(JY901B_t *jy);
 static uint32_t JY901B_GetTick(JY901B_t *jy);
@@ -18,21 +18,21 @@ static uint32_t JY901B_GetTick(JY901B_t *jy);
 /* Exported functions --------------------------------------------------------*/
 
 /**
- * @brief ´´½¨JY901BÊµÌå
- * @param get_tick_func: ´«ÈëÄãµÄÏµÍ³tick»ñÈ¡º¯Êý£¬ÀýÈç my_get_sys_tick
+ * @brief ï¿½ï¿½ï¿½ï¿½JY901BÊµï¿½ï¿½
+ * @param get_tick_func: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÏµÍ³tickï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ my_get_sys_tick
  */
-int8_t JY901B_Create(JY901B_t* jy, uint32_t (*get_tick_func)(void))
+int8_t JY901B_Create(JY901B_t *jy, uint32_t (*get_tick_func)(void))
 {
-    // ²ÎÊý¼ì²é
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?
     if (jy == NULL)
     {
         return -1;
     }
 
-    // ±£´ætick»ñÈ¡º¯Êý
+    // ï¿½ï¿½ï¿½ï¿½tickï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½
     jy->get_tick_func = get_tick_func;
 
-    // ³õÊ¼»¯Êý¾Ý½á¹¹
+    // ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½Ý½á¹¹
     jy->data.gyro_z_raw = 0.0f;
     jy->data.gyro_z = 0.0f;
     jy->data.yaw = 0.0f;
@@ -40,120 +40,122 @@ int8_t JY901B_Create(JY901B_t* jy, uint32_t (*get_tick_func)(void))
     jy->data.timestamp = 0;
     jy->data.data_valid = 0;
 
-    // ³õÊ¼»¯×´Ì¬
+    // ï¿½ï¿½Ê¼ï¿½ï¿½×´Ì¬
     jy->state = JY901B_STATE_IDLE;
     jy->enable = 1;
     jy->rx_index = 0;
 
-    // Çå¿ÕÄÚ²¿½ÓÊÕ»º³åÇø
+    // ï¿½ï¿½ï¿½ï¿½Ú²ï¿½ï¿½ï¿½ï¿½Õ»ï¿½ï¿½ï¿½ï¿½ï¿½?
     memset(jy->rx_buffer, 0, JY901B_BUFFER_SIZE);
 
     return 0;
 }
 
 /**
- * @brief ´¦Àí½ÓÊÕÊý¾Ý»º³åÇø
- * @note  ÔÚÖ÷Ñ­»·ÖÐµ÷ÓÃ£¬´«Èë´®¿Ú2½ÓÊÕµ½µÄÊý¾Ý
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý»ï¿½ï¿½ï¿½ï¿½ï¿½
+ * @note  ï¿½ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½ï¿½Ðµï¿½ï¿½Ã£ï¿½ï¿½ï¿½ï¿½ë´®ï¿½ï¿½2ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
-void JY901B_ProcessBuffer(JY901B_t* jy, uint8_t* buffer, uint16_t length)
+void JY901B_ProcessBuffer(JY901B_t *jy, uint8_t *buffer, uint16_t length)
 {
-    // ²ÎÊý¼ì²é
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?
     if (jy == NULL || buffer == NULL || length == 0)
     {
         return;
     }
 
-    // ¼ì²éÊÇ·ñÊ¹ÄÜ
+    // ï¿½ï¿½ï¿½ï¿½Ç·ï¿½Ê¹ï¿½ï¿½?
     if (!jy->enable)
     {
         return;
     }
 
-    // ´¦Àí½ÓÊÕµ½µÄÊý¾Ý
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     for (uint16_t i = 0; i < length; i++)
     {
         uint8_t byte = buffer[i];
 
-        // ×´Ì¬»ú´¦ÀíÊý¾Ý°ü
+        // ×´Ì¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
         switch (jy->state)
         {
-            case JY901B_STATE_IDLE:
-                // Ñ°ÕÒÊý¾Ý°üÍ· 0x55
-                if (byte == JY901B_HEADER)
+        case JY901B_STATE_IDLE:
+            // Ñ°ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½Í· 0x55
+            if (byte == JY901B_HEADER)
+            {
+                jy->rx_buffer[0] = byte;
+                jy->rx_index = 1;
+                jy->state = JY901B_STATE_RECEIVING;
+            }
+            break;
+
+        case JY901B_STATE_RECEIVING:
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
+            jy->rx_buffer[jy->rx_index] = byte;
+            jy->rx_index++;
+
+            // ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
+            if (jy->rx_index >= JY901B_PACKET_SIZE)
+            {
+                // ï¿½ï¿½Ö¤Ð£ï¿½ï¿½ï¿½?
+                uint8_t calculated_checksum = JY901B_CalculateChecksum(jy->rx_buffer, JY901B_PACKET_SIZE - 1);
+                uint8_t received_checksum = jy->rx_buffer[JY901B_PACKET_SIZE - 1];
+
+                if (calculated_checksum == received_checksum)
                 {
-                    jy->rx_buffer[0] = byte;
-                    jy->rx_index = 1;
-                    jy->state = JY901B_STATE_RECEIVING;
+                    // Ð£ï¿½ï¿½ï¿½ï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½?
+                    uint8_t packet_type = jy->rx_buffer[1];
+
+                    if (packet_type == JY901B_TYPE_GYRO)
+                    {
+                        JY901B_ParseGyroPacket(jy, jy->rx_buffer);
+                    }
+                    else if (packet_type == JY901B_TYPE_ANGLE)
+                    {
+                        JY901B_ParseAnglePacket(jy, jy->rx_buffer);
+                    }
+                    // JY901B ï¿½ï¿½ï¿½Ð¼ï¿½ï¿½Ù¶È°ï¿½ 0x51ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó½ï¿½ï¿½ï¿½
+
+                    jy->state = JY901B_STATE_DATA_READY;
                 }
-                break;
-
-            case JY901B_STATE_RECEIVING:
-                // ½ÓÊÕÊý¾Ý°ü
-                jy->rx_buffer[jy->rx_index] = byte;
-                jy->rx_index++;
-
-                // ¼ì²éÊÇ·ñ½ÓÊÕÍêÕûÊý¾Ý°ü
-                if (jy->rx_index >= JY901B_PACKET_SIZE)
+                else
                 {
-                    // ÑéÖ¤Ð£ÑéºÍ
-                    uint8_t calculated_checksum = JY901B_CalculateChecksum(jy->rx_buffer, JY901B_PACKET_SIZE - 1);
-                    uint8_t received_checksum = jy->rx_buffer[JY901B_PACKET_SIZE - 1];
-
-                    if (calculated_checksum == received_checksum)
-                    {
-                        // Ð£ÑéºÍÕýÈ·£¬½âÎöÊý¾Ý°ü
-                        uint8_t packet_type = jy->rx_buffer[1];
-
-                        if (packet_type == JY901B_TYPE_GYRO)
-                        {
-                            JY901B_ParseGyroPacket(jy, jy->rx_buffer);
-                        }
-                        else if (packet_type == JY901B_TYPE_ANGLE)
-                        {
-                            JY901B_ParseAnglePacket(jy, jy->rx_buffer);
-                        }
-                        // JY901B »¹ÓÐ¼ÓËÙ¶È°ü 0x51£¬Èç¹ûÐèÒª¿ÉÒÔÔÚÕâÀïÌí¼Ó½âÎö
-
-                        jy->state = JY901B_STATE_DATA_READY;
-                    }
-                    else
-                    {
-                        // Ð£ÑéºÍ´íÎó
-                        jy->state = JY901B_STATE_ERROR;
-                    }
-
-                    // ÖØÖÃ½ÓÊÕ×´Ì¬
-                    jy->rx_index = 0;
-                    jy->state = JY901B_STATE_IDLE; // ½âÎöÍêÒ»¸ö°üºó»Øµ½¿ÕÏÐ×´Ì¬Ñ°ÕÒÏÂÒ»¸ö°üÍ·
+                    // Ð£ï¿½ï¿½Í´ï¿½ï¿½ï¿½?
+                    jy->state = JY901B_STATE_ERROR;
                 }
-                break;
 
-            default:
-                jy->state = JY901B_STATE_IDLE;
-                break;
+                // ï¿½ï¿½ï¿½Ã½ï¿½ï¿½ï¿½×´Ì¬
+                jy->rx_index = 0;
+                jy->state = JY901B_STATE_IDLE; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Øµï¿½ï¿½ï¿½ï¿½ï¿½×´ï¿½?Ñ°ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½Í·
+            }
+            break;
+
+        default:
+            jy->state = JY901B_STATE_IDLE;
+            break;
         }
     }
 }
 
 /**
- * @brief »ñÈ¡JY901B×´Ì¬
+ * @brief ï¿½ï¿½È¡JY901B×´Ì¬
  */
-JY901B_State_t JY901B_GetState(JY901B_t* jy)
+JY901B_State_t JY901B_GetState(JY901B_t *jy)
 {
-    if (jy == NULL) return JY901B_STATE_ERROR;
+    if (jy == NULL)
+        return JY901B_STATE_ERROR;
     return jy->state;
 }
 
 /**
- * @brief Ê¹ÄÜ/Ê§ÄÜJY901B
+ * @brief Ê¹ï¿½ï¿½/Ê§ï¿½ï¿½JY901B
  */
-int8_t JY901B_Enable(JY901B_t* jy, uint8_t enable)
+int8_t JY901B_Enable(JY901B_t *jy, uint8_t enable)
 {
-    if (jy == NULL) return -1;
+    if (jy == NULL)
+        return -1;
 
     jy->enable = enable;
 
-    // Èç¹ûÊ§ÄÜ£¬Çå¿ÕÊý¾ÝºÍ×´Ì¬
+    // ï¿½ï¿½ï¿½Ê§ï¿½Ü£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ýºï¿½×´Ì¬
     if (!enable)
     {
         jy->data.gyro_z_raw = 0.0f;
@@ -170,142 +172,169 @@ int8_t JY901B_Enable(JY901B_t* jy, uint8_t enable)
 }
 
 /**
- * @brief »ñÈ¡½ÇËÙ¶ÈZ
+ * @brief ï¿½ï¿½È¡ï¿½ï¿½ï¿½Ù¶ï¿½Z
  */
-float JY901B_GetGyroZ(JY901B_t* jy)
+float JY901B_GetGyroZ(JY901B_t *jy)
 {
-    if (jy == NULL || !jy->enable || !jy->data.data_valid) return 0.0f;
+    if (jy == NULL || !jy->enable || !jy->data.data_valid)
+        return 0.0f;
     return jy->data.gyro_z;
 }
 
 /**
- * @brief »ñÈ¡Æ«º½½Ç
+ * @brief ï¿½ï¿½È¡Æ«ï¿½ï¿½ï¿½ï¿½
  */
-float JY901B_GetYaw(JY901B_t* jy)
+float JY901B_GetYaw(JY901B_t *jy)
 {
-    if (jy == NULL || !jy->enable || !jy->data.data_valid) return 0.0f;
+    if (jy == NULL || !jy->enable || !jy->data.data_valid)
+        return 0.0f;
     return jy->data.yaw;
 }
 
 /**
- * @brief »ñÈ¡ÍêÕûÊý¾Ý
+ * @brief ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
-JY901B_Data_t* JY901B_GetData(JY901B_t* jy)
+JY901B_Data_t *JY901B_GetData(JY901B_t *jy)
 {
-    if (jy == NULL || !jy->enable || !jy->data.data_valid) return NULL;
+    if (jy == NULL || !jy->enable || !jy->data.data_valid)
+        return NULL;
     return &(jy->data);
 }
 
-/* ÒÔÏÂÊÇÅäÖÃ·¢ËÍÏà¹Øº¯Êý£¬ºËÐÄÐÞ¸Äµã */
+/* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½ï¿½ï¿½Øºï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Þ¸Äµï¿½? */
 
 /**
- * @brief ±£´æÅäÖÃ
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
-int8_t JY901B_SaveConfig(JY901B_t* jy)
+int8_t JY901B_SaveConfig(JY901B_t *jy)
 {
-    if (jy == NULL || !jy->enable) return -1;
+    if (jy == NULL || !jy->enable)
+        return -1;
 
-    // ·¢ËÍ±£´æÃüÁî£ºFF AA 00 00 00
+    // ï¿½ï¿½ï¿½Í±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½î£ºFF AA 00 00 00
     uint8_t cmd[5] = {0xFF, 0xAA, 0x00, 0x00, 0x00};
-    
-    // ¡¾¹Ø¼üÐÞ¸Ä¡¿µ÷ÓÃÄãÌá¹©µÄ´®¿Ú2·¢ËÍº¯Êý
-    RFID_SendCommand2(cmd, 5); 
 
-    // ÑÓÊ±´¦Àí£¬È·±£´«¸ÐÆ÷±£´æÍê³É
-    JY901B_DELAY_MS_XXX(200); 
+    // ï¿½ï¿½ï¿½Ø¼ï¿½ï¿½Þ¸Ä¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹©ï¿½Ä´ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½Íºï¿½ï¿½ï¿½
+    RFID_SendCommand2(cmd, 5);
 
-    return 0;
-}
-
-/**
- * @brief ÉèÖÃ²¨ÌØÂÊ
- */
-int8_t JY901B_SetBaudRate(JY901B_t* jy, uint8_t baud_code)
-{
-    if (jy == NULL || !jy->enable) return -1;
-    if (baud_code < 1 || baud_code > 7) return -1;
-
-    if (JY901B_UnlockRegister(jy) != 0) return -1;
-    if (JY901B_SendCommand(jy, JY901B_REG_BAUD, (uint16_t)baud_code) != 0) return -1;
-    if (JY901B_SaveConfig(jy) != 0) return -1;
+    // ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?
+    JY901B_DELAY_MS_XXX(200);
 
     return 0;
 }
 
 /**
- * @brief ÉèÖÃÊä³öÆµÂÊ
+ * @brief ï¿½ï¿½ï¿½Ã²ï¿½ï¿½ï¿½ï¿½ï¿½
  */
-int8_t JY901B_SetOutputRate(JY901B_t* jy, uint8_t rate_code)
+int8_t JY901B_SetBaudRate(JY901B_t *jy, uint8_t baud_code)
 {
-    if (jy == NULL || !jy->enable) return -1;
-    // Êä³öÆµÂÊ´úÂë·¶Î§¼ì²é£º1-13£¬µ«Ìø¹ý10 (¸ù¾ÝÔ­´úÂëÂß¼­)
-    if (rate_code < 1 || rate_code > 13 || rate_code == 10) return -1;
+    if (jy == NULL || !jy->enable)
+        return -1;
+    if (baud_code < 1 || baud_code > 7)
+        return -1;
 
-    if (JY901B_UnlockRegister(jy) != 0) return -1;
-    if (JY901B_SendCommand(jy, JY901B_REG_RRATE, (uint16_t)rate_code) != 0) return -1;
-    if (JY901B_SaveConfig(jy) != 0) return -1;
+    if (JY901B_UnlockRegister(jy) != 0)
+        return -1;
+    if (JY901B_SendCommand(jy, JY901B_REG_BAUD, (uint16_t)baud_code) != 0)
+        return -1;
+    if (JY901B_SaveConfig(jy) != 0)
+        return -1;
 
     return 0;
 }
 
 /**
- * @brief ¿ªÊ¼ÊÖ¶¯Ð£×¼
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æµï¿½ï¿½?
  */
-int8_t JY901B_StartManualCalibration(JY901B_t* jy)
+int8_t JY901B_SetOutputRate(JY901B_t *jy, uint8_t rate_code)
 {
-    if (jy == NULL || !jy->enable) return -1;
+    if (jy == NULL || !jy->enable)
+        return -1;
+    // ï¿½ï¿½ï¿½Æµï¿½Ê´ï¿½ï¿½ë·¶Î§ï¿½ï¿½é£º1-13ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½10 (ï¿½ï¿½ï¿½ï¿½Ô­ï¿½ï¿½ï¿½ï¿½ï¿½ß¼ï¿½)
+    if (rate_code < 1 || rate_code > 13 || rate_code == 10)
+        return -1;
 
-    if (JY901B_UnlockRegister(jy) != 0) return -1;
-    // ·¢ËÍ½øÈëÊÖ¶¯Ð£×¼ÃüÁî
-    if (JY901B_SendCommand(jy, JY901B_REG_MANUALCALI, 0x0001) != 0) return -1;
-    if (JY901B_SaveConfig(jy) != 0) return -1;
+    if (JY901B_UnlockRegister(jy) != 0)
+        return -1;
+    if (JY901B_SendCommand(jy, JY901B_REG_RRATE, (uint16_t)rate_code) != 0)
+        return -1;
+    if (JY901B_SaveConfig(jy) != 0)
+        return -1;
 
     return 0;
 }
 
 /**
- * @brief Í£Ö¹ÊÖ¶¯Ð£×¼
+ * @brief ï¿½ï¿½Ê¼ï¿½Ö¶ï¿½Ð£×¼
  */
-int8_t JY901B_StopManualCalibration(JY901B_t* jy)
+int8_t JY901B_StartManualCalibration(JY901B_t *jy)
 {
-    if (jy == NULL || !jy->enable) return -1;
+    if (jy == NULL || !jy->enable)
+        return -1;
 
-    if (JY901B_UnlockRegister(jy) != 0) return -1;
-    // ·¢ËÍÍË³öÊÖ¶¯Ð£×¼ÃüÁî
-    if (JY901B_SendCommand(jy, JY901B_REG_MANUALCALI, 0x0004) != 0) return -1;
-    if (JY901B_SaveConfig(jy) != 0) return -1;
+    if (JY901B_UnlockRegister(jy) != 0)
+        return -1;
+    // ï¿½ï¿½ï¿½Í½ï¿½ï¿½ï¿½ï¿½Ö¶ï¿½Ð£×¼ï¿½ï¿½ï¿½ï¿½
+    if (JY901B_SendCommand(jy, JY901B_REG_MANUALCALI, 0x0001) != 0)
+        return -1;
+    if (JY901B_SaveConfig(jy) != 0)
+        return -1;
 
     return 0;
 }
 
 /**
- * @brief ZÖá½Ç¶È¹éÁã
+ * @brief Í£Ö¹ï¿½Ö¶ï¿½Ð£×¼
  */
-int8_t JY901B_ResetYaw(JY901B_t* jy)
+int8_t JY901B_StopManualCalibration(JY901B_t *jy)
 {
-    if (jy == NULL || !jy->enable) return -1;
+    if (jy == NULL || !jy->enable)
+        return -1;
 
-    if (JY901B_UnlockRegister(jy) != 0) return -1;
-    // ·¢ËÍZÖá½Ç¶È¹éÁãÃüÁî
-    if (JY901B_SendCommand(jy, JY901B_REG_CALIYAW, 0x0000) != 0) return -1;
-    if (JY901B_SaveConfig(jy) != 0) return -1;
+    if (JY901B_UnlockRegister(jy) != 0)
+        return -1;
+    // ï¿½ï¿½ï¿½ï¿½ï¿½Ë³ï¿½ï¿½Ö¶ï¿½Ð£×¼ï¿½ï¿½ï¿½ï¿½
+    if (JY901B_SendCommand(jy, JY901B_REG_MANUALCALI, 0x0004) != 0)
+        return -1;
+    if (JY901B_SaveConfig(jy) != 0)
+        return -1;
+
+    return 0;
+}
+
+/**
+ * @brief Zï¿½ï¿½Ç¶È¹ï¿½ï¿½ï¿½?
+ */
+int8_t JY901B_ResetYaw(JY901B_t *jy)
+{
+    if (jy == NULL || !jy->enable)
+        return -1;
+
+    if (JY901B_UnlockRegister(jy) != 0)
+        return -1;
+    // ï¿½ï¿½ï¿½ï¿½Zï¿½ï¿½Ç¶È¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?
+    if (JY901B_SendCommand(jy, JY901B_REG_CALIYAW, 0x0000) != 0)
+        return -1;
+    if (JY901B_SaveConfig(jy) != 0)
+        return -1;
 
     return 0;
 }
 
 /* Private functions ---------------------------------------------------------*/
 
-// »ñÈ¡Ê±¼ä´ÁµÄ¸¨Öúº¯Êý
+// ï¿½ï¿½È¡Ê±ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?
 static uint32_t JY901B_GetTick(JY901B_t *jy)
 {
-    if (jy && jy->get_tick_func) {
+    if (jy && jy->get_tick_func)
+    {
         return jy->get_tick_func();
     }
     return 0;
 }
 
 /**
- * @brief ¼ÆËãÐ£ÑéºÍ
+ * @brief ï¿½ï¿½ï¿½ï¿½Ð£ï¿½ï¿½ï¿½?
  */
 static uint8_t JY901B_CalculateChecksum(uint8_t *data, uint8_t length)
 {
@@ -318,15 +347,15 @@ static uint8_t JY901B_CalculateChecksum(uint8_t *data, uint8_t length)
 }
 
 /**
- * @brief ½âÎö½ÇËÙ¶ÈÊý¾Ý°ü
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
  */
 static int8_t JY901B_ParseGyroPacket(JY901B_t *jy, uint8_t *packet)
 {
-    // ½ÇËÙ¶ÈÊý¾Ý°ü¸ñÊ½Óë HWT101 ÏàÍ¬
+    // ï¿½ï¿½ï¿½Ù¶ï¿½ï¿½ï¿½ï¿½Ý°ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ HWT101 ï¿½ï¿½Í¬
     jy->data.gyro_z_raw = JY901B_ConvertGyroData(packet[4], packet[5]);
     jy->data.gyro_z = JY901B_ConvertGyroData(packet[6], packet[7]);
 
-    // ¸üÐÂÊ±¼ä´ÁºÍÓÐÐ§±êÖ¾
+    // ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð§ï¿½ï¿½ï¿½?
     jy->data.timestamp = JY901B_GetTick(jy);
     jy->data.data_valid = 1;
 
@@ -334,15 +363,15 @@ static int8_t JY901B_ParseGyroPacket(JY901B_t *jy, uint8_t *packet)
 }
 
 /**
- * @brief ½âÎö½Ç¶ÈÊý¾Ý°ü
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½Ç¶ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
  */
 static int8_t JY901B_ParseAnglePacket(JY901B_t *jy, uint8_t *packet)
 {
-    // ½Ç¶ÈÊý¾Ý°ü¸ñÊ½Óë HWT101 ÏàÍ¬
+    // ï¿½Ç¶ï¿½ï¿½ï¿½ï¿½Ý°ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ HWT101 ï¿½ï¿½Í¬
     jy->data.yaw = JY901B_ConvertAngleData(packet[6], packet[7]);
     jy->data.version = (uint16_t)((packet[9] << 8) | packet[8]);
 
-    // ¸üÐÂÊ±¼ä´ÁºÍÓÐÐ§±êÖ¾
+    // ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð§ï¿½ï¿½ï¿½?
     jy->data.timestamp = JY901B_GetTick(jy);
     jy->data.data_valid = 1;
 
@@ -350,38 +379,39 @@ static int8_t JY901B_ParseAnglePacket(JY901B_t *jy, uint8_t *packet)
 }
 
 /**
- * @brief ×ª»»½ÇËÙ¶ÈÊý¾Ý
+ * @brief ×ªï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 static float JY901B_ConvertGyroData(uint8_t low, uint8_t high)
 {
     int16_t raw_data = (int16_t)((high << 8) | low);
-    // Î¬ÌØÐ­Òé£ºÔ­Ê¼Öµ / 32768 * Á¿³Ì(Ä¬ÈÏ2000)
+    // Î¬ï¿½ï¿½Ð­ï¿½é£ºÔ­Ê¼Öµ / 32768 * ï¿½ï¿½ï¿½ï¿½(Ä¬ï¿½ï¿½2000)
     float gyro_value = (float)raw_data / 32768.0f * 2000.0f;
     return gyro_value;
 }
 
 /**
- * @brief ×ª»»½Ç¶ÈÊý¾Ý
+ * @brief ×ªï¿½ï¿½ï¿½Ç¶ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 static float JY901B_ConvertAngleData(uint8_t low, uint8_t high)
 {
     int16_t raw_data = (int16_t)((high << 8) | low);
-    // Î¬ÌØÐ­Òé£ºÔ­Ê¼Öµ / 32768 * 180
+    // Î¬ï¿½ï¿½Ð­ï¿½é£ºÔ­Ê¼Öµ / 32768 * 180
     float angle_value = (float)raw_data / 32768.0f * 180.0f;
     return angle_value;
 }
 
 /**
- * @brief ·¢ËÍÃüÁîµ½JY901B (ºËÐÄÐÞ¸Ä: Ê¹ÓÃ´®¿Ú2·¢ËÍÊý×é)
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½îµ½JY901B (ï¿½ï¿½ï¿½ï¿½ï¿½Þ¸ï¿½: Ê¹ï¿½Ã´ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
  */
 static int8_t JY901B_SendCommand(JY901B_t *jy, uint8_t reg_addr, uint16_t data)
 {
-    if (jy == NULL) return -1;
+    if (jy == NULL)
+        return -1;
 
     uint8_t data_low = (uint8_t)(data & 0xFF);
     uint8_t data_high = (uint8_t)((data >> 8) & 0xFF);
 
-    // ×é×°5×Ö½ÚÃüÁî£º0xFF 0xAA + ¼Ä´æÆ÷µØÖ· + Êý¾ÝµÍ×Ö½Ú + Êý¾Ý¸ß×Ö½Ú
+    // ï¿½ï¿½×°5ï¿½Ö½ï¿½ï¿½ï¿½ï¿½î£º0xFF 0xAA + ï¿½Ä´ï¿½ï¿½ï¿½ï¿½ï¿½Ö· + ï¿½ï¿½ï¿½Ýµï¿½ï¿½Ö½ï¿½ + ï¿½ï¿½ï¿½Ý¸ï¿½ï¿½Ö½ï¿½
     uint8_t cmd[5];
     cmd[0] = 0xFF;
     cmd[1] = 0xAA;
@@ -389,46 +419,75 @@ static int8_t JY901B_SendCommand(JY901B_t *jy, uint8_t reg_addr, uint16_t data)
     cmd[3] = data_low;
     cmd[4] = data_high;
 
-    // ¡¾¹Ø¼üÐÞ¸Ä¡¿µ÷ÓÃÄãÌá¹©µÄ´®¿Ú2·¢ËÍº¯Êý
+    // ï¿½ï¿½ï¿½Ø¼ï¿½ï¿½Þ¸Ä¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹©ï¿½Ä´ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½Íºï¿½ï¿½ï¿½
     RFID_SendCommand2(cmd, 5);
 
-    // ÑÓÊ±´¦Àí
+    // ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½
     JY901B_DELAY_MS_XXX(100);
 
     return 0;
 }
 
 /**
- * @brief ½âËø¼Ä´æÆ÷ (ºËÐÄÐÞ¸Ä: Ê¹ÓÃ´®¿Ú2·¢ËÍÊý×é)
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½Ä´ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ï¿½Þ¸ï¿½: Ê¹ï¿½Ã´ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
  */
 static int8_t JY901B_UnlockRegister(JY901B_t *jy)
 {
-    if (jy == NULL) return -1;
+    if (jy == NULL)
+        return -1;
 
-    // ·¢ËÍ½âËøÐòÁÐ£ºFF AA 69 88 B5
+    // ï¿½ï¿½ï¿½Í½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð£ï¿½FF AA 69 88 B5
     uint8_t cmd[5] = {0xFF, 0xAA, 0x69, 0x88, 0xB5};
 
-    // ¡¾¹Ø¼üÐÞ¸Ä¡¿µ÷ÓÃÄãÌá¹©µÄ´®¿Ú2·¢ËÍº¯Êý
+    // ï¿½ï¿½ï¿½Ø¼ï¿½ï¿½Þ¸Ä¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹©ï¿½Ä´ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½Íºï¿½ï¿½ï¿½
     RFID_SendCommand2(cmd, 5);
 
-    // ÑÓÊ±´¦Àí
+    // ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½
     JY901B_DELAY_MS_XXX(100);
 
     return 0;
 }
+/**
+ * @brief ï¿½ï¿½È¡ï¿½ï¿½Ä¡ï¿½ï¿½Ô¶ï¿½ï¿½ï¿½? 0 ï¿½È¡ï¿½ï¿½Ç¶ï¿½
+ */
+float Get_My_Car_Yaw(void)
+{
+    float raw_yaw = JY901B_GetYaw(&jy901b);
+    float final_yaw = raw_yaw - yaw_offset;
+
+    // ï¿½ï¿½Ö¤ï¿½Ç¶ï¿½ï¿½ï¿½ -180 ï¿½ï¿½ 180 Ö®ï¿½ï¿½Ñ­ï¿½ï¿½ï¿½ï¿½
+    if (final_yaw > 180.0f)
+        final_yaw -= 360.0f;
+    if (final_yaw < -180.0f)
+        final_yaw += 360.0f;
+
+    return final_yaw;
+}
+// void imu_task(void)
+//{
+//////	  // ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?
+//        if (jy901b.data.data_valid)
+//        {
+//            yaw = Get_My_Car_Yaw();
+////						float roz = JY901B_GetGyroZ(&jy901b);
+//            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¹ï¿½ï¿½ï¿½ï¿½ï¿½Ô¼ï¿½ï¿½Ä´ï¿½ï¿½ï¿½?1ï¿½ï¿½Ó¡ï¿½ï¿½ï¿½ï¿½
+//            my_USART1_Printf("Yaw: %.2f\r\n", yaw);
+//
+////            // Ê¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð§ï¿½ï¿½Ö¾ï¿½ï¿½ï¿½È´ï¿½ï¿½ï¿½Ò»ï¿½Î¸ï¿½ï¿½ï¿½?
+//            jy901b.data.data_valid = 0;
+//        }
+//
+//
+//}
 void imu_task(void)
 {
-//	  // »ñÈ¡½âÎöºóµÄÊý¾Ý
-        if (jy901b.data.data_valid)
-        {
-            float yaw = JY901B_GetYaw(&jy901b);
-						float roz = JY901B_GetGyroZ(&jy901b);
-            // ¿ÉÒÔÔÚÕâÀï´òÓ¡³öÀ´¿´¿´£¬Ê¹ÓÃÄã×Ô¼ºµÄ´®¿Ú1´òÓ¡º¯Êý
-            my_USART1_Printf("Yaw: %.2f   %.2f\r\n", yaw,roz);
-            
-////            // Ê¹ÓÃÍêºó¿ÉÒÔÇå³ýÓÐÐ§±êÖ¾£¬µÈ´ýÏÂÒ»´Î¸üÐÂ
-//            jy901b.data.data_valid = 0; 
-        }
-//	
-	
+    if (jy901b.data.data_valid)
+    {
+        float raw_yaw = JY901B_GetYaw(&jy901b); // åŽŸå§‹å€¼
+        yaw = Get_My_Car_Yaw();                  // åŽ»åç§»åŽçš„å€¼
+
+        //        my_USART1_Printf("Raw: %.2f, Final: %.2f\r\n", raw_yaw, yaw);
+
+        jy901b.data.data_valid = 0;
+    }
 }

@@ -58,6 +58,5 @@ void Encoder_Task(void)
   Encoder_Driver_Update(&motor_ones);
 //	my_USART1_Printf("hello\r\n");
 
-//  my_USART1_Printf("motor_ones:%.2f %.2f\r\n", 
-//             motor_ones.speed_cm_s,motor_twos.speed_cm_s);
+//  my_USART1_Printf("motor_ones:%.2f %.2f\r\n", motor_ones.speed_cm_s,motor_twos.speed_cm_s);
 }

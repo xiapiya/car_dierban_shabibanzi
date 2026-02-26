@@ -59,3 +59,5 @@
 ..\obj\scheduler.o: ..\SYSTEM\imu_app.h
 ..\obj\scheduler.o: ..\SYSTEM\sensor_iic.h
 ..\obj\scheduler.o: ..\SYSTEM\sensor_iic.h
+..\obj\scheduler.o: ..\SYSTEM\key_app.h
+..\obj\scheduler.o: ..\HARDWARE\LED\led.h

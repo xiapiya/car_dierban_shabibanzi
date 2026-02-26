@@ -3,6 +3,18 @@
 
 // 全局变量，用于存储任务数量
 uint8_t task_num;
+extern int pid_control_mode ;
+
+void Time_Stop()
+{	
+	if(system_tick >= 7000)
+	{
+		pid_running = false; 
+		pid_control_mode = 1;
+		Motor_Stop(&motor_one);
+		Motor_Stop(&motor_two);
+	}
+}
 
 typedef struct {
     void (*task_func)(void);
@@ -18,9 +30,12 @@ static task_t scheduler_task[] =
 	{UART_TASK,1,0},// 自收自发 测试串口是否正常  
 	{Encoder_Task,10,0},
 	{PID_Task,10,0},
-//	{UART_TASK2,1,0},// imu超时接收处理
-//	{imu_task,1,0},
+	{UART_TASK2,1,0},// imu超时接收处理
+	{imu_task,10,0},
+	{key_task,10,0},
 //	{Sensor_Task,10,0},
+	{led_task,1,0},
+//	{Time_Stop,1,0},
 };
 
 /**

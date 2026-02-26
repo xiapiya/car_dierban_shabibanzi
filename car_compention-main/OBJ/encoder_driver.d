@@ -59,3 +59,5 @@
 ..\obj\encoder_driver.o: ..\SYSTEM\imu_app.h
 ..\obj\encoder_driver.o: ..\SYSTEM\sensor_iic.h
 ..\obj\encoder_driver.o: ..\SYSTEM\sensor_iic.h
+..\obj\encoder_driver.o: ..\SYSTEM\key_app.h
+..\obj\encoder_driver.o: ..\HARDWARE\LED\led.h

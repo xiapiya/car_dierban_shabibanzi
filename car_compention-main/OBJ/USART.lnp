@@ -4,7 +4,6 @@
 "..\obj\system_stm32f4xx.o"
 "..\obj\led.o"
 "..\obj\beep.o"
-"..\obj\key.o"
 "..\obj\delay.o"
 "..\obj\sys.o"
 "..\obj\usart.o"
@@ -18,6 +17,7 @@
 "..\obj\hardware_iic.o"
 "..\obj\iic.o"
 "..\obj\sensor_iic.o"
+"..\obj\key_app.o"
 "..\obj\startup_stm32f40_41xxx.o"
 "..\obj\misc.o"
 "..\obj\stm32f4xx_gpio.o"
@@ -26,7 +26,8 @@
 "..\obj\stm32f4xx_usart.o"
 "..\obj\stm32f4xx_tim.o"
 "..\obj\stm32f4xx_i2c.o"
---strict --scatter "..\OBJ\USART.sct"
+"..\obj\stm32f4xx_dma.o"
+--library_type=microlib --strict --scatter "..\OBJ\USART.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers
 --list "..\OBJ\USART.map" -o ..\OBJ\USART.axf

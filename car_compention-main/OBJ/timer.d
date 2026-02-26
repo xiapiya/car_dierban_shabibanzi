@@ -59,3 +59,5 @@
 ..\obj\timer.o: ..\SYSTEM\imu_app.h
 ..\obj\timer.o: ..\SYSTEM\sensor_iic.h
 ..\obj\timer.o: ..\SYSTEM\sensor_iic.h
+..\obj\timer.o: ..\SYSTEM\key_app.h
+..\obj\timer.o: ..\HARDWARE\LED\led.h

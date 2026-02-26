@@ -59,3 +59,5 @@
 ..\obj\hardware_iic.o: ..\SYSTEM\imu_app.h
 ..\obj\hardware_iic.o: ..\SYSTEM\sensor_iic.h
 ..\obj\hardware_iic.o: ..\SYSTEM\sensor_iic.h
+..\obj\hardware_iic.o: ..\SYSTEM\key_app.h
+..\obj\hardware_iic.o: ..\HARDWARE\LED\led.h

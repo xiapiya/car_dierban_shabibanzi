@@ -56,5 +56,5 @@ void Sensor_Task(void)
     
     // 用整数方式打印
     int error_x100 = (int)(g_line_position_error * 100);
-//    my_USART1_Printf("Error: %d, Count: %d\r\n", error_x100, black_line_count);
+    my_USART1_Printf("Error: %d, Count: %d\r\n", error_x100, black_line_count);
 }

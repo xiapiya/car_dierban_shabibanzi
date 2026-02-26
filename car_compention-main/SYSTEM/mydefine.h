@@ -17,6 +17,7 @@
 #include "iic.h"
 #include "gw_grayscale_sensor.h"
 
+
 #include "usart.h"	
 #include "timer.h"
 #include "scheduler.h"
@@ -26,6 +27,8 @@
 #include "pid_app.h"
 #include "imu_app.h"
 #include "sensor_iic.h"
+#include "key_app.h"
+#include "led.h" 
 
 
 //extern uint8_t  uart_rx_buffer2[UART_RX_BUFFER_SIZE2];
@@ -36,5 +39,5 @@ extern volatile u32 system_tick;
 // 用于标记IMU数据是否更新（替代官方的s_cDataUpdate）
 volatile static uint32_t s_uiWitRegUpdate = 0;
 
-
+extern float yaw_offset ;
 #endif /* MYDEFINE_H_ */

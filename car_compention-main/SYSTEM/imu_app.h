@@ -157,6 +157,7 @@ JY901B_State_t JY901B_GetState(JY901B_t* jy);
  * @brief 使能/失能JY901B数据处理
  */
 int8_t JY901B_Enable(JY901B_t* jy, uint8_t enable);
+float Get_My_Car_Yaw(void);
 void imu_task(void);
 
 extern JY901B_t jy901b;
